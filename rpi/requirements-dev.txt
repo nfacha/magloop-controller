@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8
+httpx>=0.27
+gpiozero>=2.0   # lets tests exercise the gpiozero backend via its MockFactory
+websockets>=12  # scripts/smoke_test.py
+# optional, for scripts/screenshot.py:  pip install playwright && playwright install chromium

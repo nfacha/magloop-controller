@@ -1,0 +1,7 @@
+# Runtime deps (pure-python or with wheels on piwheels/PyPI for Pi OS 32/64-bit)
+fastapi>=0.110
+uvicorn>=0.29
+websockets>=12
+PyYAML>=6.0
+# gpiozero + lgpio come from Raspberry Pi OS apt packages (python3-gpiozero, python3-lgpio).
+# install.sh creates the venv with --system-site-packages so they are visible inside it.

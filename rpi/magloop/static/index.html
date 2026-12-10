@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>MagLoop Tuner</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" class="logo" aria-hidden="true"><circle cx="12" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 17v5M8 22h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>MagLoop <b>Tuner</b></span>
+  </div>
+  <div class="pills">
+    <span class="pill" id="pill-backend" hidden>SIM</span>
+    <span class="pill warn" id="pill-zero" hidden title="Position unknown since boot. Press Set zero."><i class="dot"></i><span>Not zeroed</span></span>
+    <span class="pill" id="pill-motor"><i class="dot"></i><span>Idle</span></span>
+    <span class="pill" id="pill-conn"><i class="dot"></i><span>Connecting…</span></span>
+  </div>
+</header>
+
+<main class="grid">
+ <div id="zero-banner" class="banner" hidden role="status">
+   <div class="banner-text"><b>Not zeroed</b> — position unknown since boot.
+     <span class="muted">Jog the knob to your reference mark, then set zero. Soft limits stay off until you do.</span></div>
+   <button type="button" class="btn amber" id="btn-zero-banner">Set zero here</button>
+ </div>
+ <div class="col col-left">
+  <section class="card dial-card">
+    <svg id="dial" viewBox="-160 -160 320 320" role="img" aria-label="Knob position dial">
+      <defs>
+        <radialGradient id="knobGrad" cx="40%" cy="35%" r="75%">
+          <stop offset="0%" stop-color="#2b3644"/>
+          <stop offset="70%" stop-color="#161d26"/>
+          <stop offset="100%" stop-color="#0f141b"/>
+        </radialGradient>
+      </defs>
+      <circle r="150" class="ring-bg"/>
+      <g id="ticks"></g>
+      <g id="labels"></g>
+      <circle r="132" class="ring-track"/>
+      <path id="travel-arc" class="travel-arc" d=""/>
+      <g id="target-marker"><path d="M0,-146 L-7,-158 L7,-158 Z" class="target-tri"/></g>
+      <g id="knob">
+        <circle r="104" fill="url(#knobGrad)" class="knob-body"/>
+        <circle r="104" class="knob-edge"/>
+        <g id="knob-grip"></g>
+        <line x1="0" y1="-60" x2="0" y2="-98" class="knob-pointer-glow"/>
+        <line x1="0" y1="-60" x2="0" y2="-98" class="knob-pointer"/>
+      </g>
+      <text y="-14" class="dial-pos" id="dial-pos">0</text>
+      <text y="12" class="dial-unit">steps</text>
+      <text y="38" class="dial-sub" id="dial-sub">0.000 turns · 0.0°</text>
+    </svg>
+    <div class="readouts">
+      <div><label>Target</label><span id="ro-target">–</span></div>
+      <div><label>Speed</label><span id="ro-speed">0</span></div>
+      <div><label>Coils</label><span id="ro-coils">off</span></div>
+    </div>
+  </section>
+  <section class="card settings">
+    <details id="settings-details">
+      <summary><h2>Settings</h2><span class="muted">speed · limits · backlash</span></summary>
+      <form id="settings-form" class="settings-form">
+        <label><span>Max speed <small>steps/s</small></span><input name="max_speed" type="number" min="1" max="5000" step="1"></label>
+        <label><span>Start speed <small>steps/s</small></span><input name="start_speed" type="number" min="1" max="5000" step="1"></label>
+        <label><span>Acceleration <small>steps/s²</small></span><input name="accel" type="number" min="1" max="100000" step="1"></label>
+        <label><span>Fine hold speed <small>steps/s</small></span><input name="fine_speed" type="number" min="1" max="5000" step="1"></label>
+        <label><span>Backlash <small>steps</small></span><input name="backlash" type="number" min="0" max="4096" step="1"></label>
+        <label><span>Approach direction</span><select name="approach_dir"><option value="1">+ (CW)</option><option value="-1">− (CCW)</option></select></label>
+        <label class="switch wide"><input name="invert" type="checkbox"><span></span>Invert direction</label>
+        <label class="switch wide"><input name="limits_enabled" type="checkbox"><span></span>Soft limits enabled <em id="limits-note" class="limits-note" hidden>inactive until zeroed</em></label>
+        <label><span>Min <small>steps</small></span>
+          <div class="with-btn"><input name="min_steps" type="number" step="1"><button type="button" class="btn ghost sm" data-here="min_steps">Here</button></div></label>
+        <label><span>Max <small>steps</small></span>
+          <div class="with-btn"><input name="max_steps" type="number" step="1"><button type="button" class="btn ghost sm" data-here="max_steps">Here</button></div></label>
+        <div class="settings-actions">
+          <button type="button" id="btn-reset-settings" class="btn ghost">Reset to config</button>
+          <button type="submit" class="btn primary">Save settings</button>
+        </div>
+        <p class="muted small" id="settings-info"></p>
+      </form>
+    </details>
+  </section>
+ </div>
+ <div class="col col-right">
+  <section class="card controls">
+    <div class="jog-row">
+      <button class="jog coarse" data-dir="-1" data-coarse="1" title="Coarse CCW (Shift+←). Hold to run fast."><span class="sym">«</span><small>Coarse</small></button>
+      <button class="jog fine" data-dir="-1" data-coarse="0" title="Fine CCW (←). Hold to creep."><span class="sym">‹</span><small>Fine</small></button>
+      <button class="jog fine" data-dir="1" data-coarse="0" title="Fine CW (→). Hold to creep."><span class="sym">›</span><small>Fine</small></button>
+      <button class="jog coarse" data-dir="1" data-coarse="1" title="Coarse CW (Shift+→). Hold to run fast."><span class="sym">»</span><small>Coarse</small></button>
+    </div>
+    <div class="dir-hint"><span>CCW −</span><span id="step-hint">Tap: fine ±10 · coarse ±100 · hold to run</span><span>+ CW</span></div>
+    <div class="chips" role="radiogroup" aria-label="Step size">
+      <button class="chip" data-size="1">1</button>
+      <button class="chip active" data-size="10">10</button>
+      <button class="chip" data-size="100">100</button>
+      <button class="chip" data-size="turn">1 turn</button>
+    </div>
+    <button id="btn-stop" class="stop">STOP</button>
+    <form id="goto-form" class="goto">
+      <input id="goto-input" type="number" inputmode="numeric" step="1" placeholder="Go to step…" aria-label="Go to absolute step">
+      <button type="submit" class="btn primary">Go</button>
+      <button type="button" id="btn-zero" class="btn ghost" title="Make the current position step 0">Set zero</button>
+    </form>
+    <p class="kbd-hint">Keys: <kbd>←</kbd><kbd>→</kbd> fine · <kbd>Shift</kbd>+arrows coarse · hold to run · <kbd>Space</kbd>/<kbd>Esc</kbd> stop · <kbd>1</kbd>–<kbd>4</kbd> step size · <kbd>G</kbd> go to</p>
+  </section>
+
+  <section class="card presets">
+    <div class="card-head"><h2>Presets</h2><span class="muted"><span id="preset-count"></span>cleared on reboot</span></div>
+    <ul id="preset-list" class="preset-list"></ul>
+    <form id="preset-form" class="preset-add">
+      <input id="preset-name" maxlength="40" placeholder="Name, e.g. 40m FT8" aria-label="Preset name">
+      <button type="submit" class="btn primary">Save here</button>
+    </form>
+  </section>
+
+ </div>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+
+<dialog id="token-dialog">
+  <form method="dialog" id="token-form">
+    <h2>Access token</h2>
+    <p class="muted">This controller is protected. Enter the token from its config file.</p>
+    <input id="token-input" type="password" autocomplete="current-password" placeholder="Token">
+    <div class="settings-actions"><button class="btn primary" value="ok">Unlock</button></div>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

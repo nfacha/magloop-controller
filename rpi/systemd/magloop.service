@@ -1,0 +1,30 @@
+[Unit]
+Description=MagLoop tuner controller (stepper + web UI)
+Documentation=file:///opt/magloop/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# install.sh replaces __USER__ with the account that ran "sudo ./install.sh"
+User=__USER__
+SupplementaryGroups=gpio
+WorkingDirectory=/opt/magloop
+Environment=MAGLOOP_CONFIG=/etc/magloop/config.yaml
+Environment=MAGLOOP_SETTINGS_FILE=/var/lib/magloop/settings.json
+Environment=PYTHONUNBUFFERED=1
+StateDirectory=magloop
+ExecStart=/opt/magloop/venv/bin/python -m magloop
+# SIGTERM -> graceful shutdown: motion stopped, coils off (position is per boot, not saved)
+TimeoutStopSec=10
+Restart=on-failure
+RestartSec=3
+# slightly higher priority for smoother step timing
+Nice=-5
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=read-only
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

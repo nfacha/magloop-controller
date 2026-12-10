@@ -1,0 +1,41 @@
+# MagLoop Controller configuration. Copy to config.yaml (dev) or /etc/magloop/config.yaml (installed).
+# Everything is optional; these are the defaults.
+# Motion settings below are *defaults*: once you change them in the web UI they are
+# stored in the settings file and take precedence.
+# Position, zero and presets are NOT stored anywhere: they start fresh on every service start.
+
+server:
+  host: 0.0.0.0        # listen on the LAN. Use 127.0.0.1 if you only reach it via a tunnel.
+  port: 8080
+
+auth:
+  token: ""            # shared password/token. Empty = no auth (trusted LAN only).
+
+gpio:
+  backend: auto        # auto (GPIO on a Pi, simulator elsewhere) | gpio | mock
+  pins: [17, 18, 27, 22]   # BCM numbers wired to IN1, IN2, IN3, IN4 (physical pins 11, 12, 13, 15)
+  pin_factory: ""      # leave empty; gpiozero picks lgpio on Bookworm (Pi 5 included)
+
+motor:
+  steps_per_rev: 4096  # 28BYJ-48 half-steps per output-shaft turn (real gearbox ~4076; 4096 is fine)
+  max_speed: 500       # half-steps/s (28BYJ-48 at 5 V is reliable up to ~600-800)
+  start_speed: 150     # half-steps/s at ramp start/end
+  accel: 1500          # half-steps/s^2
+  backlash: 0          # extra steps added when direction reverses (coupler slop)
+  approach_dir: 1      # +1 (CW) or -1 (CCW): direction goto/presets always finish in
+  invert: false        # flip if "+" turns the knob the wrong way
+
+limits:                # soft limits in steps, relative to zero; only active after "Set zero" this boot
+  enabled: false
+  min: 0
+  max: 40960
+
+jog:
+  hold_timeout: 0.6    # seconds: a held jog stops if the browser stops sending keep-alives
+  fine_speed: 80       # half-steps/s when holding a fine button
+
+mock:
+  realtime: true       # simulator mimics real step timing
+
+settings_file: data/settings.json   # UI-changed motion settings; relative to this file's folder.
+                                    # The systemd unit overrides it to /var/lib/magloop/settings.json
