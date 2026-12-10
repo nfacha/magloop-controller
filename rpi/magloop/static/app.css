@@ -150,6 +150,10 @@ dialog h2 { font-size: 18px; } dialog p { margin: 0; }
   .pill { padding: 4px 8px; font-size: 12px; }
 }
 .settings-form > p { grid-column: 1 / -1; margin: 0; }
+.settings-form > .wide, .settings-form > select.wide { grid-column: 1 / -1; }
+.wifi-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.wifi-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.wifi-head h3 { font-size: 14px; font-weight: 600; margin: 0; }
 
 /* not-zeroed state */
 .pill.warn { color: var(--amber); border-color: #5a4220; }

@@ -16,6 +16,9 @@ env/
 config.yaml
 data/
 
+# PlatformIO
+.pio/
+
 # Logs
 *.log
 

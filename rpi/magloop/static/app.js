@@ -344,9 +344,85 @@
     if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && press) endPress(false);
   });
 
+  // ------------------------------------------------------------ wifi (ESP32 only)
+  function renderWifi(w) {
+    if (!w) return;
+    $("#wifi-section").hidden = false;
+    const modeLabel = w.mode === "sta" ? `Wi-Fi: ${w.ssid} (${w.ip})`
+      : w.mode === "ap_sta" ? `AP + connecting to ${w.pending_ssid || w.ssid}…`
+      : `Hotspot: ${w.ap_ssid} (${w.ip})`;
+    $("#wifi-status").textContent = modeLabel + (w.rssi ? ` · ${w.rssi} dBm` : "");
+    if (w.saved_ssid && !$("#wifi-ssid").value) $("#wifi-ssid").value = w.saved_ssid;
+    if (w.last_error) $("#wifi-info").textContent = w.last_error;
+  }
+  async function loadWifi() {
+    try {
+      const r = await fetch("/api/wifi", { headers: token ? { Authorization: "Bearer " + token } : {} });
+      if (r.ok) renderWifi(await r.json());
+    } catch (_) {}
+  }
+  $("#btn-wifi-scan").addEventListener("click", async () => {
+    const btn = $("#btn-wifi-scan");
+    btn.disabled = true; btn.textContent = "Scanning…";
+    try {
+      let res = await api("GET", "/wifi/scan");
+      for (let i = 0; i < 12 && res.scanning; i++) {
+        await new Promise((r) => setTimeout(r, 700));
+        res = await api("GET", "/wifi/scan");
+      }
+      const sel = $("#wifi-scan-list");
+      sel.innerHTML = '<option value="">Select a network…</option>';
+      (res.networks || []).forEach((n) => {
+        const o = document.createElement("option");
+        o.value = n.ssid; o.textContent = `${n.ssid} (${n.rssi} dBm${n.open ? ", open" : ""})`;
+        sel.appendChild(o);
+      });
+      sel.hidden = !(res.networks && res.networks.length);
+      if (!res.networks || !res.networks.length) toast("No networks found", "err");
+    } catch (e) { toast(e.message, "err"); }
+    finally { btn.disabled = false; btn.textContent = "Scan"; }
+  });
+  $("#wifi-scan-list").addEventListener("change", (e) => {
+    if (e.target.value) $("#wifi-ssid").value = e.target.value;
+  });
+  $("#wifi-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ssid = $("#wifi-ssid").value.trim(), password = $("#wifi-pass").value;
+    if (!ssid) return toast("Enter an SSID", "err");
+    const btn = $("#btn-wifi-connect"), info = $("#wifi-info");
+    btn.disabled = true; info.textContent = `Testing connection to “${ssid}”…`;
+    try {
+      await api("POST", "/wifi", { ssid, password });
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 800));
+        const w = await api("GET", "/wifi");
+        renderWifi(w);
+        if (w.connect_state === "connected") {
+          const url = `http://${w.ip}/`;
+          info.innerHTML = `Connected! Open <a href="${url}" style="color:var(--accent)">${url}</a> or <a href="http://${w.mdns}/" style="color:var(--accent)">http://${w.mdns}/</a>`;
+          toast("Wi-Fi connected", "ok");
+          break;
+        }
+        if (w.connect_state === "failed") {
+          info.textContent = w.last_error || "Could not connect — staying in hotspot mode.";
+          toast("Wi-Fi connection failed", "err");
+          break;
+        }
+      }
+    } catch (err) {
+      info.textContent = err.message; toast(err.message, "err");
+    } finally { btn.disabled = false; }
+  });
+  $("#btn-wifi-forget").addEventListener("click", () => {
+    if (!confirm("Clear saved Wi-Fi credentials and switch to hotspot mode?")) return;
+    apiSafe("DELETE", "/wifi").then((w) => {
+      if (w) { $("#wifi-ssid").value = ""; $("#wifi-pass").value = ""; $("#wifi-info").textContent = "Switched to hotspot mode."; renderWifi(w); }
+    });
+  });
+
   // ------------------------------------------------------------ boot
   buildDial();
   requestAnimationFrame(animate);
-  fetch("/api/health").then((r) => r.json()).then((h) => { if (h.auth_required && !token) askToken(); }).catch(() => {});
+  fetch("/api/health").then((r) => r.json()).then((h) => { if (h.auth_required && !token) askToken(); loadWifi(); }).catch(() => {});
   connect();
 })();

@@ -83,6 +83,20 @@
         </div>
         <p class="muted small" id="settings-info"></p>
       </form>
+      <div id="wifi-section" class="wifi-section" hidden>
+        <div class="wifi-head"><h3>Wi-Fi</h3><span id="wifi-status" class="muted small"></span></div>
+        <form id="wifi-form" class="settings-form">
+          <label class="wide"><span>Network (SSID)</span>
+            <div class="with-btn"><input id="wifi-ssid" name="ssid" maxlength="32" placeholder="SSID" autocomplete="off"><button type="button" id="btn-wifi-scan" class="btn ghost sm">Scan</button></div></label>
+          <select id="wifi-scan-list" class="wide" hidden aria-label="Scanned Wi-Fi networks"></select>
+          <label class="wide"><span>Password</span><input id="wifi-pass" name="password" type="password" maxlength="64" placeholder="Leave blank if open" autocomplete="new-password"></label>
+          <div class="settings-actions">
+            <button type="button" id="btn-wifi-forget" class="btn ghost danger">Forget Wi-Fi</button>
+            <button type="submit" id="btn-wifi-connect" class="btn primary">Connect &amp; save</button>
+          </div>
+          <p class="muted small" id="wifi-info"></p>
+        </form>
+      </div>
     </details>
   </section>
  </div>
