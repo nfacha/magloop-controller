@@ -7,9 +7,9 @@
 // Stepper GPIO pins (ESP32-D -> 2PH64011A / ULN2003 IN1..IN4)
 // Avoid strapping pins (0, 2, 12, 15) and input-only pins (34..39).
 // ---------------------------------------------------------------------------
-#define PIN_IN1 16
-#define PIN_IN2 17
-#define PIN_IN3 18
+#define PIN_IN1 23
+#define PIN_IN2 22
+#define PIN_IN3 21
 #define PIN_IN4 19
 
 // ---------------------------------------------------------------------------

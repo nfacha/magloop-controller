@@ -24,7 +24,7 @@ Standalone microcontroller firmware for the **Alpha Antenna EmComm MagLoop**, us
 
 | Part | Notes |
 |---|---|
-| **ESP-32D** 38-pin USB-C DevKit | `ESP-32D` module (`CP2102` USB-UART). Pins printed `5V`, `GND`, `16`, `17`, `18`, `19` |
+| **ESP-32D** 38-pin USB-C DevKit | `ESP-32D` module (`CP2102` USB-UART). Pins printed `5V`, `GND`, `23`, `22`, `21`, `19` |
 | Quality **5 V 2 A+** USB power supply (or 5 V UBEC/battery pack) | Powers both the ESP32 and the 5 V stepper |
 | **470 µF – 1000 µF** electrolytic capacitor (≥ 10 V) | Across `5V` and `GND` near the driver to prevent Wi-Fi + motor brown-out resets |
 | 28BYJ-48 stepper, **5 V** version | Unipolar, 1:64 gearbox |
@@ -47,38 +47,38 @@ Looking at the top of the board with the **antenna at the top** and **USB-C at t
 
 | 2PH64011A (ULN2003) | Printed on ESP-32D | Where on board | Notes |
 |---|---|---|---|
-| `IN1` | **`16`** | Right row (between `4` and `17`) | Default in `src/config.h` (`PIN_IN1`) |
-| `IN2` | **`17`** | Right row (between `16` and `5`) | Default in `src/config.h` (`PIN_IN2`) |
-| `IN3` | **`18`** | Right row (between `5` and `19`) | Default in `src/config.h` (`PIN_IN3`) |
-| `IN4` | **`19`** | Right row (just below `GND`) | Default in `src/config.h` (`PIN_IN4`) |
+| `IN1` | **`23`** | Upper-right row (below top `GND`) | Default in `src/config.h` (`PIN_IN1`) |
+| `IN2` | **`22`** | Upper-right row (below `23`) | Default in `src/config.h` (`PIN_IN2`) |
+| `IN3` | **`21`** | Upper-right row (below `RX`, above `GND`) | Default in `src/config.h` (`PIN_IN3`) |
+| `IN4` | **`19`** | Upper-right row (just below `GND`) | Default in `src/config.h` (`PIN_IN4`) |
 | `+` (5–12 V) | **`5V`** | Bottom-left (next to USB-C) | **5 V** rail (NOT `3V3`). Add 470–1000 µF cap `+` here |
-| `−` | **`GND`** | Right row (next to `19`, or top-right) | Common ground. Add 470–1000 µF cap `−` here |
+| `−` | **`GND`** | Upper-right row (between `21` and `19`, or top-right) | Common ground. Add 470–1000 µF cap `−` here |
 | Motor socket | White 5-pin plug from 28BYJ-48 | — | Keyed plug |
 | `ON/OFF` jumper | **Leave fitted** | — | Removing it cuts motor power |
 
-> **Why `16, 17, 18, 19`?** They are grouped together on the right side right next to `GND`, and they avoid boot/strapping pins (`0`, `2`, `12`, `15`) and input-only pins (`VP`, `VN`, `34`, `35`), so the board always boots and flashes cleanly even with the ULN2003 connected. You can change them in [`src/config.h`](src/config.h).
+> **Why `23, 22, 21, 19`?** All four sit on the **upper half** of the right row (above the middle locking bar), next to `GND`, and they avoid boot/strapping pins (`0`, `2`, `5`, `12`, `15`), UART (`TX`, `RX`), and input-only pins (`VP`, `VN`, `34`, `35`), so the board always boots and flashes cleanly even with the ULN2003 connected. You can change them in [`src/config.h`](src/config.h).
 
 ### Wiring Diagram (Single 5 V USB Supply)
 
 ```
    USB-C 5V PSU ──► [ ESP-32D (38-pin) ]
+                      │  23  (upper-right) ───────────────────────► IN1
+                      │  22  (upper-right) ───────────────────────► IN2
+                      │  21  (upper-right) ───────────────────────► IN3
+                      │  19  (upper-right) ───────────────────────► IN4  [ON/OFF jumper fitted]
                       │  5V  (bottom-left) ──┬────────────────────► [+]  2PH64011A
                       │                      │  ┌───┐                    (ULN2003)
                       │                      └──┤ + │ 470–1000 µF        [motor] ═══► 28BYJ-48
                       │                      ┌──┤ - │ cap           LEDs A-D
-                      │  GND (right row) ────┴──┴─────────────────► [−]
-                      │  16  (right row) ─────────────────────────► IN1
-                      │  17  (right row) ─────────────────────────► IN2
-                      │  18  (right row) ─────────────────────────► IN3
-                      │  19  (right row) ─────────────────────────► IN4  [ON/OFF jumper fitted]
+                      │  GND (upper-right) ──┴──┴─────────────────► [−]
 ```
 
 ```mermaid
 flowchart LR
   subgraph ESP[ESP-32D 38-pin]
-    G16["16"]
-    G17["17"]
-    G18["18"]
+    G23["23"]
+    G22["22"]
+    G21["21"]
     G19["19"]
     V5["5V"]
     GND["GND"]
@@ -89,9 +89,9 @@ flowchart LR
   subgraph Drv[2PH64011A ULN2003]
     IN1; IN2; IN3; IN4; PLUS["+"]; MINUS["-"]; SOCK[motor socket]
   end
-  G16 --> IN1
-  G17 --> IN2
-  G18 --> IN3
+  G23 --> IN1
+  G22 --> IN2
+  G21 --> IN3
   G19 --> IN4
   V5 --> C --> PLUS
   GND --> C --> MINUS
